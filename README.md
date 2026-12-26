@@ -1,112 +1,162 @@
-[**`ROCKET`**](https://github.com/angus924/rocket) &middot; [`MINIROCKET`](https://github.com/angus924/minirocket) &middot; [`HYDRA`](https://github.com/angus924/hydra)
+# ROCKET Time-Series Classification on ECG5000
 
-# ROCKET
+An experimental time-series classification project based on the original **ROCKET** implementation by Angus Dempster, François Petitjean, and Geoff Webb.
 
-***ROCKET: Exceptionally fast and accurate time series classification using random convolutional kernels.***
+Original repository: https://github.com/angus924/rocket
 
-[Data Mining and Knowledge Discovery](https://link.springer.com/article/10.1007/s10618-020-00701-z) / [arXiv:1910.13051](https://arxiv.org/abs/1910.13051) (preprint)
+This project evaluates ROCKET on the ECG5000 dataset using three different numbers of random convolutional kernels: 1,000, 5,000, and 10,000.
 
-> <div align="justify">Most methods for time series classification that attain state-of-the-art accuracy have high computational complexity, requiring significant training time even for smaller datasets, and are intractable for larger datasets.  Additionally, many existing methods focus on a single type of feature such as shape or frequency.  Building on the recent success of convolutional neural networks for time series classification, we show that simple linear classifiers using random convolutional kernels achieve state-of-the-art accuracy with a fraction of the computational expense of existing methods.  Using this method, it is possible to train and test a classifier on all 85 ‘bake off’ datasets in the UCR archive in < 2 h, and it is possible to train a classifier on a large dataset of more than one million time series in approximately 1 h.</div>
+## 1. Project Overview
 
-Please cite as:
+ROCKET (RandOm Convolutional KErnel Transform) is a time-series classification method that transforms time-series data using random convolutional kernels and then applies a linear classifier.
 
-```bibtex
-@article{dempster_etal_2020,
-  author  = {Dempster, Angus and Petitjean, Fran\c{c}ois and Webb, Geoffrey I},
-  title   = {{ROCKET}: Exceptionally Fast and Accurate Time Series Classification Using Random Convolutional Kernels},
-  journal = {Data Mining and Knowledge Discovery},
-  year    = {2020},
-  volume  = {34},
-  number  = {5},
-  pages   = {1454--1495}
-}
+The goal of this project is to:
+- Apply ROCKET to ECG5000.
+- Evaluate classification performance.
+- Compare different numbers of random kernels.
+- Analyze accuracy, F1 scores, and execution time.
+
+## 2. Dataset
+
+**Dataset:** ECG5000
+
+- Training samples: 500
+- Testing samples: 4,500
+- Time points per sample: 140
+- Number of classes: 5 (labels 1–5)
+
+The dataset uses UCR text format. The first value in each row represents the class label, and the remaining 140 values represent the time series.
+
+Dataset files are expected under:
+
+```text
+Data/
+└── ECG5000/
+    ├── ECG5000_TRAIN.txt
+    └── ECG5000_TEST.txt
 ```
 
-## `sktime`
+Dataset source and redistribution details should be documented before redistributing the dataset files.
 
-An implementation of ROCKET (with basic multivariate capability) is available through [sktime](https://github.com/alan-turing-institute/sktime).  See the [examples](https://github.com/alan-turing-institute/sktime/blob/master/examples/rocket.ipynb).
+## 3. Technologies Used
 
-## [MINIROCKET](https://github.com/angus924/minirocket) \*NEW\*
+- Python
+- NumPy
+- Numba
+- Pandas
+- Scikit-learn
+- Matplotlib
 
-[MINIROCKET](https://github.com/angus924/minirocket) is up to 75&times; faster than ROCKET on larger datasets.
+## 4. Installation
 
-## Results
+Run these commands from the project root in Windows PowerShell:
 
-### UCR Archive
-
-* [Training / Test Split](results/results_ucr.csv)
-* [Resamples](results/results_ucr_resamples.csv)
-
-### Scalability
-
-* [Training Set Size](results/results_scalability_training_set_size.csv)
-* [Time Series Length](results/results_scalability_time_series_length.csv)
-
-## Code
-
-### [`rocket_functions.py`](code/rocket_functions.py)
-
-### Requirements
-
-* Python;
-* Numba;
-* NumPy;
-* scikit-learn (or equivalent).
-
-### Example
-
-```python
-from rocket_functions import generate_kernels, apply_kernels
-from sklearn.linear_model import RidgeClassifierCV
-
-[...] # load data, etc.
-
-# generate random kernels
-kernels = generate_kernels(X_training.shape[-1], 10_000)
-
-# transform training set and train classifier
-X_training_transform = apply_kernels(X_training, kernels)
-classifier = RidgeClassifierCV(alphas = np.logspace(-3, 3, 10), normalize = True)
-classifier.fit(X_training_transform, Y_training)
-
-# transform test set and predict
-X_test_transform = apply_kernels(X_test, kernels)
-predictions = classifier.predict(X_test_transform)
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install numpy numba pandas scikit-learn matplotlib
 ```
 
-## Reproducing the Experiments
+## 5. Run Experiments
 
-### [`reproduce_experiments_ucr.py`](code/reproduce_experiments_ucr.py)
+Run the following commands to reproduce the experiments:
 
-```
-Arguments:
--d --dataset_names : txt file of dataset names
--i --input_path    : parent directory for datasets
--o --output_path   : path for results
--n --num_runs      : number of runs (optional, default 10)
--k --num_kernels   : number of kernels (optional, default 10,000)
+**1,000 kernels**
 
-Examples:
-> python reproduce_experiments_ucr.py -d bakeoff.txt -i ./Univariate_arff -o ./
-> python reproduce_experiments_ucr.py -d additional.txt -i ./Univariate_arff -o ./ -n 1 -k 1000
+```powershell
+python code/run_ecg5000_rocket.py --kernels 1000 --seed 42 --output results_ecg5000
 ```
 
-### [`reproduce_experiments_scalability.py`](code/reproduce_experiments_scalability.py)
+**5,000 kernels**
 
-```
-Arguments:
--tr --training_path : training dataset (csv)
--te --test_path     : test dataset (csv)
--o  --output_path   : path for results
--k  --num_kernels   : number of kernels
-
-Examples:
-> python reproduce_experiments_scalability.py -tr training.csv -te test.csv -o ./ -k 100
-> python reproduce_experiments_scalability.py -tr training.csv -te test.csv -o ./ -k 1000
+```powershell
+python code/run_ecg5000_rocket.py --kernels 5000 --seed 42 --output results_ecg5000_5000
 ```
 
-## Acknowledgements
+**10,000 kernels**
 
-We thank Professor Eamonn Keogh and all the people who have contributed to the UCR time series classification archive.  Figures in our paper showing the ranking of different classifiers and variants of ROCKET were produced using code from [Ismail Fawaz et al. (2019)](https://github.com/hfawaz/cd-diagram).
+```powershell
+python code/run_ecg5000_rocket.py --kernels 10000 --seed 42 --output results_ecg5000_10000
+```
 
-<div align="center">:rocket:</div>
+## 6. Experiment Results
+
+The following results were obtained from the three experiments.
+
+| Kernels | Accuracy | Macro F1 | Weighted F1 | Total Time |
+|---:|---:|---:|---:|---:|
+| 1,000 | 94.71% | 0.6048 | 0.9396 | 1.02 s |
+| 5,000 | 94.60% | 0.6006 | 0.9381 | 3.71 s |
+| 10,000 | 94.73% | 0.6108 | 0.9408 | 6.89 s |
+
+### Observations
+
+- The 10,000-kernel experiment achieved the highest accuracy and macro F1 in these runs.
+- The 1,000-kernel experiment was the fastest.
+- Increasing the number of kernels increased execution time.
+- The difference in overall accuracy between the experiments was small.
+- Minority classes were more difficult to classify because the dataset is imbalanced.
+
+These results represent the recorded runs with random seed 42; they are not a guarantee of identical timings on other machines.
+
+## 7. Evaluation Metrics
+
+The experiments report:
+
+- Accuracy
+- Macro precision
+- Macro recall
+- Macro F1-score
+- Weighted F1-score
+- Training time
+- Testing time
+- Total execution time
+
+Macro F1 is particularly important because the ECG5000 dataset has an imbalanced class distribution. Accuracy alone does not fully describe performance on rare classes.
+
+## 8. Generated Output Files
+
+Each experiment produces a results directory containing:
+
+- `metrics_summary.csv` – overall evaluation metrics and execution times.
+- `classification_report.csv` – precision, recall, F1-score, and support for each class.
+- `confusion_matrix.csv` – actual versus predicted classes.
+- `predictions.csv` – actual and predicted test labels.
+- `run_info.json` – experiment configuration and metrics.
+
+The comparison script:
+
+```powershell
+python code/compare_ecg5000_experiments.py
+```
+
+generates a comparison CSV and graphs in `analysis_ecg5000/`.
+
+## 9. Methodology Note
+
+The original ROCKET implementation is retained for generating random convolutional kernels and transforming the time-series data.
+
+For classification, this experiment uses a Scikit-learn pipeline with `StandardScaler` and `RidgeClassifierCV`.
+
+This is a modernized preprocessing approach rather than an exact reproduction of every setting in the original UCR experiment scripts. Scaling is fitted on training features only.
+
+The ROCKET transform produces two features per random kernel:
+- Proportion of positive convolution outputs (PPV).
+- Maximum convolution response.
+
+## 10. Original Research Paper
+
+Dempster, A., Petitjean, F., and Webb, G. (2020).
+
+"ROCKET: Exceptionally Fast and Accurate Time Series Classification Using Random Convolutional Kernels."
+
+*Data Mining and Knowledge Discovery*, 34, 1454–1495.
+
+https://doi.org/10.1007/s10618-020-00701-z
+
+## 11. Acknowledgements
+
+This project builds upon the original ROCKET research and open-source implementation by Angus Dempster, François Petitjean, and Geoff Webb.
+
+Original implementation: https://github.com/angus924/rocket
